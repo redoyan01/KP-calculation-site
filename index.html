@@ -5,14 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>গাছের কেপি হিসাব</title>
 <meta name="claude:search" content="গাছের গুঁড়ির লম্বা (ফুট) ও বেড় (ফুট) দিয়ে কেপি হিসাব করার সহজ বাংলা ক্যালকুলেটর। Hoppus timber log volume calculator with a list of logs and a grand total.">
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+@font-face{font-family:'Kalpurush';src:url('fonts/Kalpurush-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Kalpurush';src:url('fonts/Kalpurush-SemiBold.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:'Kalpurush';src:url('fonts/Kalpurush-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
 :root{--bg:#eef1ea;--card:#fff;--ink:#17231c;--muted:#536158;--line:#c3ccc2;--leaf:#1f6b45;--wood:#8a4f1d;--tint:#f6e8d3;--red:#a92d20;color-scheme:light;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111914;--card:#1b261f;--ink:#edf3ee;--muted:#a8b8ad;--line:#3a4a40;--leaf:#2f8a5b;--wood:#e0a460;--tint:#35291a;--red:#ff8a7a;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#111914;--card:#1b261f;--ink:#edf3ee;--muted:#a8b8ad;--line:#3a4a40;--leaf:#2f8a5b;--wood:#e0a460;--tint:#35291a;--red:#ff8a7a;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Hind Siliguri","Noto Sans Bengali",sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Kalpurush","Noto Sans Bengali",sans-serif}
 main{max-width:560px;margin:auto;padding:14px}
 h1{margin:4px 0 0;font-size:30px}
 h2{font-size:21px;margin:22px 0 8px}
@@ -36,6 +38,17 @@ td:last-child{white-space:nowrap;width:1%}
 tr.on td{background:var(--tint)}
 .total{background:var(--tint);border:3px solid var(--wood);border-radius:50px;text-align:center;padding:12px;margin-top:14px}
 .total b{display:block;font-size:38px;color:var(--wood);overflow-wrap:anywhere}
+#sname{font-size:18px;font-weight:600}
+#savedBox{padding:10px 12px}
+#savedBox h2{margin:0 0 6px;font-size:19px}
+.saved{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding:6px 0}
+.saved:first-child{border-top:0;padding-top:0}
+.saved .info{flex:1;min-width:0;line-height:1.35}
+.saved .meta{font-weight:600;overflow-wrap:anywhere}
+.saved .sub{color:var(--muted);font-size:15px}
+.saved .sum{color:var(--wood);font-weight:700}
+.saved .acts{display:flex;gap:4px;flex-shrink:0}
+.saved .acts button{min-height:40px;padding:4px 8px;font-size:16px}
 [hidden]{display:none!important}
 button{touch-action:manipulation}
 @media(max-width:600px){
@@ -73,25 +86,39 @@ td.kp{font-size:17px}
 <div class="total" aria-live="polite">মোট গাছ: <span id="count">০</span> টি
 <b><span id="total">০</span> কেপি</b></div>
 
-<button class="wide danger" id="clear" hidden>🧹 সব মুছুন</button>
+<div class="box">
+  <label>হিসাবের নাম (ঐচ্ছিক)<input id="sname" autocomplete="off" placeholder="যেমন: রহিম সাহেবের গাছ"></label>
+  <button class="wide" id="save">💾 সংরক্ষণ করে নতুন হিসাব শুরু করুন</button>
+</div>
+
+<button class="wide danger" id="clear" hidden>🧹 এখনকার তালিকা মুছুন</button>
 <div class="box" id="ask" hidden>
-<strong>পুরো তালিকা মুছে ফেলবেন?</strong>
-<button class="wide danger" id="yes">হ্যাঁ, সব মুছুন</button>
+<strong>এখনকার তালিকা মুছে ফেলবেন? সংরক্ষিত হিসাব থাকবে।</strong>
+<button class="wide danger" id="yes">হ্যাঁ, মুছুন</button>
 <button class="wide" id="no">না, রাখুন</button>
 </div>
+
+<section class="box" id="savedBox" hidden>
+  <h2>সংরক্ষিত হিসাব</h2>
+  <div id="savedList"></div>
+</section>
 
 <p style="margin-top:18px;font-size:16px"><span lang="en"><strong>KP = (Length × Round²) / 2304</strong><br>Length in feet, Round in inches (round in feet × 12)</span></p>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-const KEY='gach-kp-list';
-let logs=[],edit=-1,del=-1;
+const KEY='gach-kp-list',SAVED='gach-kp-saved';
+let logs=[],edit=-1,del=-1,saved=[],savedDel=-1;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))logs=s.filter(x=>x&&x.l>0&&x.r>0)}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(SAVED));if(Array.isArray(s))saved=s.filter(x=>x&&Array.isArray(x.logs)&&x.logs.length).map(x=>({name:String(x.name||''),date:x.date||'',logs:x.logs.filter(y=>y&&y.l>0&&y.r>0)})).filter(x=>x.logs.length)}catch(e){}
 
 // বাংলা বা ইংরেজি—দুই সংখ্যাই চলবে
 const num=v=>{v=v.trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[,٫]/g,'.');return /^(\d+\.?\d*|\.\d+)$/.test(v)?Number(v):NaN};
 const bn=(n,d=2)=>n.toLocaleString('bn-BD',{maximumFractionDigits:d});
 const kp=(l,r)=>l*r*r/2304;
+const totalOf=list=>list.reduce((s,x)=>s+kp(x.l,x.r),0);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const storeSaved=()=>{try{localStorage.setItem(SAVED,JSON.stringify(saved))}catch(e){}};
 
 // বেড় সব সময় ইঞ্চিতে জমা থাকে
 const girth=()=>num($('round').value)*12;
@@ -113,7 +140,20 @@ function draw(){
   $('table').hidden=$('clear').hidden=!logs.length;
   $('empty').hidden=!!logs.length;
   $('count').textContent=bn(logs.length);
-  $('total').textContent=bn(logs.reduce((s,x)=>s+kp(x.l,x.r),0));
+  $('total').textContent=bn(totalOf(logs));
+}
+function drawSaved(){
+  storeSaved();
+  $('savedBox').hidden=!saved.length;
+  $('savedList').innerHTML=saved.map((x,i)=>{
+    const dt=x.date?new Date(x.date):null;
+    const when=dt&&!isNaN(dt)?' ('+bn(dt.getDate())+'/'+bn(dt.getMonth()+1)+'/'+bn(dt.getFullYear())+')':'';
+    return `<div class="saved"><div class="info"><div class="meta">${bn(i+1)} নং — ${esc(x.name||'নামহীন হিসাব')}${when}</div>`
+      +`<div class="sub">${bn(x.logs.length)} টি · <span class="sum">${bn(totalOf(x.logs))} কেপি</span></div></div>`
+      +`<div class="acts">${savedDel===i
+        ?`<button class="danger" data-s="sure" data-i="${i}">হ্যাঁ</button><button data-s="keep" data-i="${i}">না</button>`
+        :`<button data-s="open" data-i="${i}">👁 দেখুন</button><button class="danger" data-s="del" data-i="${i}" aria-label="মুছুন">🗑️</button>`}</div></div>`;
+  }).join('');
 }
 function save(){
   const l=num($('len').value),r=girth();
@@ -143,7 +183,31 @@ $('rows').onclick=e=>{
 $('clear').onclick=()=>{$('ask').hidden=false;$('ask').scrollIntoView({block:'nearest'})};
 $('no').onclick=()=>$('ask').hidden=true;
 $('yes').onclick=()=>{logs=[];del=-1;$('ask').hidden=true;reset();draw()};
-draw();
+$('save').onclick=()=>{
+  if(!logs.length){$('msg').textContent='আগে কমপক্ষে একটি গাছ যোগ করুন।';return}
+  saved.push({name:$('sname').value.trim(),date:new Date().toISOString(),logs:logs.map(x=>({l:x.l,r:x.r}))});
+  savedDel=-1;$('sname').value='';
+  logs=[];del=-1;$('ask').hidden=true;reset();draw();drawSaved();
+  $('live').textContent='হিসাব সংরক্ষিত হয়েছে। নতুন হিসাব শুরু করুন।';
+  $('len').focus();
+};
+$('sname').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('save').click()}};
+$('savedList').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const i=+b.dataset.i,a=b.dataset.s;
+  if(a==='del')savedDel=i;
+  else if(a==='keep')savedDel=-1;
+  else if(a==='sure'){saved.splice(i,1);savedDel=-1}
+  else{
+    if(logs.length&&!confirm('এখনকার অসংরক্ষিত তালিকা বদলে এই হিসাব দেখবেন?'))return;
+    logs=saved[i].logs.map(x=>({l:x.l,r:x.r}));del=-1;savedDel=-1;
+    $('ask').hidden=true;reset();draw();drawSaved();
+    $('len').focus();$('len').scrollIntoView({block:'center'});
+    return;
+  }
+  drawSaved();
+};
+draw();drawSaved();
 </script>
 </body>
 </html>
