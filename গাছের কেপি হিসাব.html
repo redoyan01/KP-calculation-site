@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>গাছের কেপি হিসাব</title>
+<meta name="claude:search" content="গাছের গুঁড়ির লম্বা (ফুট) ও বেড় (ফুট) দিয়ে কেপি হিসাব করার সহজ বাংলা ক্যালকুলেটর। Hoppus timber log volume calculator with a list of logs and a grand total.">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef1ea;--card:#fff;--ink:#17231c;--muted:#536158;--line:#c3ccc2;--leaf:#1f6b45;--wood:#8a4f1d;--tint:#f6e8d3;--red:#a92d20;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111914;--card:#1b261f;--ink:#edf3ee;--muted:#a8b8ad;--line:#3a4a40;--leaf:#2f8a5b;--wood:#e0a460;--tint:#35291a;--red:#ff8a7a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111914;--card:#1b261f;--ink:#edf3ee;--muted:#a8b8ad;--line:#3a4a40;--leaf:#2f8a5b;--wood:#e0a460;--tint:#35291a;--red:#ff8a7a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Hind Siliguri","Noto Sans Bengali",sans-serif}
+main{max-width:560px;margin:auto;padding:14px}
+h1{margin:4px 0 0;font-size:30px}
+h2{font-size:21px;margin:22px 0 8px}
+p{margin:4px 0;color:var(--muted)}
+.box{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:14px;margin-top:12px}
+label{display:block;font-weight:600;margin-bottom:10px}
+input{display:block;width:100%;font:700 26px inherit;font-family:inherit;padding:10px 12px;margin-top:4px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid var(--wood);outline-offset:1px}
+button{font:600 18px inherit;font-family:inherit;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:8px 12px;min-height:48px;cursor:pointer}
+.main{width:100%;background:var(--leaf);border-color:var(--leaf);color:#fff;font-size:22px;margin-top:8px}
+.wide{width:100%;margin-top:8px}
+.danger{color:var(--red);border-color:var(--red)}
+#live{font-size:22px;font-weight:700;color:var(--wood);min-height:34px}
+#msg{color:var(--red);font-weight:600}
+table{width:100%;border-collapse:collapse;background:var(--card);text-align:center;font-size:17px}
+th,td{border:1px solid var(--line);padding:6px 3px}
+th{background:var(--tint)}
+td.kp{font-weight:700;font-size:19px}
+td button{width:40px;min-height:40px;padding:0;margin:0 2px;font-size:17px}
+td:last-child{white-space:nowrap;width:1%}
+tr.on td{background:var(--tint)}
+.total{background:var(--tint);border:3px solid var(--wood);border-radius:50px;text-align:center;padding:12px;margin-top:14px}
+.total b{display:block;font-size:38px;color:var(--wood);overflow-wrap:anywhere}
+[hidden]{display:none!important}
+button{touch-action:manipulation}
+@media(max-width:600px){
+main{padding:10px}
+h1{font-size:26px}
+table{font-size:16px}
+th,td{padding:3px 2px;overflow-wrap:anywhere}
+th{font-size:14px;line-height:1.3}
+td.kp{font-size:17px}
+}
+
+</style>
+</head>
+<body>
+<main>
+<h1>🪵 গাছের কেপি হিসাব</h1>
+<p>লম্বা ও বেড় লিখে “যোগ করুন” চাপুন।</p>
+
+<section class="box">
+<label>লম্বা (ফুট)<input id="len" inputmode="decimal" autocomplete="off" placeholder="যেমন ১০" enterkeyhint="next"></label>
+<label>বেড় (ফুট)<input id="round" inputmode="decimal" autocomplete="off" placeholder="যেমন ৪" enterkeyhint="done"></label>
+<div id="live" aria-live="polite"></div>
+<div id="msg" role="alert"></div>
+<button class="main" id="add">➕ যোগ করুন</button>
+<button class="wide" id="cancel" hidden>বদল বাতিল</button>
+</section>
+
+<h2>গাছের তালিকা</h2>
+<p id="empty">এখনো কোনো গাছ যোগ করা হয়নি।</p>
+<table id="table" hidden>
+<thead><tr><th>নং</th><th>লম্বা<br>(ফুট)</th><th>বেড়<br>(ফুট)</th><th>কেপি</th><th>কাজ</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+
+<div class="total" aria-live="polite">মোট গাছ: <span id="count">০</span> টি
+<b><span id="total">০</span> কেপি</b></div>
+
+<button class="wide danger" id="clear" hidden>🧹 সব মুছুন</button>
+<div class="box" id="ask" hidden>
+<strong>পুরো তালিকা মুছে ফেলবেন?</strong>
+<button class="wide danger" id="yes">হ্যাঁ, সব মুছুন</button>
+<button class="wide" id="no">না, রাখুন</button>
+</div>
+
+<p style="margin-top:18px;font-size:16px"><span lang="en"><strong>KP = (Length × Round²) / 2304</strong><br>Length in feet, Round in inches (round in feet × 12)</span></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='gach-kp-list';
+let logs=[],edit=-1,del=-1;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(Array.isArray(s))logs=s.filter(x=>x&&x.l>0&&x.r>0)}catch(e){}
+
+// বাংলা বা ইংরেজি—দুই সংখ্যাই চলবে
+const num=v=>{v=v.trim().replace(/[০-৯]/g,d=>'০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/[,٫]/g,'.');return /^(\d+\.?\d*|\.\d+)$/.test(v)?Number(v):NaN};
+const bn=(n,d=2)=>n.toLocaleString('bn-BD',{maximumFractionDigits:d});
+const kp=(l,r)=>l*r*r/2304;
+
+// বেড় সব সময় ইঞ্চিতে জমা থাকে
+const girth=()=>num($('round').value)*12;
+
+function live(){
+  const l=num($('len').value),r=girth();
+  $('live').textContent=l>0&&r>0?'এই গাছ: '+bn(kp(l,r))+' কেপি':'';
+  $('msg').textContent='';
+}
+function reset(){
+  edit=-1;$('len').value=$('round').value='';live();
+  $('add').textContent='➕ যোগ করুন';$('cancel').hidden=true;
+}
+function draw(){
+  try{localStorage.setItem(KEY,JSON.stringify(logs))}catch(e){}
+  $('rows').innerHTML=logs.map((x,i)=>`<tr class="${i===edit?'on':''}"><td>${bn(i+1)}</td><td data-l="লম্বা (ফুট)">${bn(x.l)}</td><td data-l="বেড় (ফুট)">${bn(x.r/12,4)}</td><td class="kp" data-l="কেপি">${bn(kp(x.l,x.r))}</td><td>${
+    i===del?`<button class="danger" data-a="sure" data-i="${i}" aria-label="হ্যাঁ, মুছুন">হ্যাঁ</button><button data-a="keep" data-i="${i}">না</button>`
+    :`<button data-a="edit" data-i="${i}" aria-label="বদলান">✏️</button><button class="danger" data-a="del" data-i="${i}" aria-label="মুছুন">🗑️</button>`}</td></tr>`).join('');
+  $('table').hidden=$('clear').hidden=!logs.length;
+  $('empty').hidden=!!logs.length;
+  $('count').textContent=bn(logs.length);
+  $('total').textContent=bn(logs.reduce((s,x)=>s+kp(x.l,x.r),0));
+}
+function save(){
+  const l=num($('len').value),r=girth();
+  if(!(l>0)){$('msg').textContent='লম্বা কত ফুট, সঠিক সংখ্যায় লিখুন।';$('len').focus();return}
+  if(!(r>0)){$('msg').textContent='বেড় সঠিক সংখ্যায় লিখুন।';$('round').focus();return}
+  const item={l,r};if(edit<0)logs.push(item);else logs[edit]=item;
+  del=-1;$('ask').hidden=true;reset();draw();$('len').focus();
+}
+$('add').onclick=save;
+$('cancel').onclick=()=>{reset();draw()};
+$('len').oninput=$('round').oninput=live;
+$('len').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('round').focus()}};
+$('round').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}};
+$('rows').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const i=+b.dataset.i,a=b.dataset.a;
+  if(a==='edit'){
+    edit=i;del=-1;const x=logs[i];$('len').value=x.l;$('round').value=+(x.r/12).toFixed(6);
+    live();
+    $('add').textContent='✔️ '+bn(i+1)+' নং গাছ ঠিক করুন';$('cancel').hidden=false;
+    $('len').focus();$('len').scrollIntoView({block:'center'});
+  }else if(a==='del')del=i;
+  else if(a==='keep')del=-1;
+  else{logs.splice(i,1);del=-1;reset()}
+  draw();
+};
+$('clear').onclick=()=>{$('ask').hidden=false;$('ask').scrollIntoView({block:'nearest'})};
+$('no').onclick=()=>$('ask').hidden=true;
+$('yes').onclick=()=>{logs=[];del=-1;$('ask').hidden=true;reset();draw()};
+draw();
+</script>
+</body>
+</html>
